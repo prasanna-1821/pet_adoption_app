@@ -552,3 +552,4 @@ except requests.exceptions.ConnectionError:
 
 except requests.exceptions.RequestException as error:
     st.error(f"API Error: {error}")
+
