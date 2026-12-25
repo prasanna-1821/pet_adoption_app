@@ -19,6 +19,7 @@ app.mount(
     name="uploads"
 )
 
+
 # Pet details
 pets = [
     {
@@ -192,7 +193,7 @@ async def upload_pet_image(
             detail="Image must be smaller than 5 MB"
         )
 
-    # Generate unique filename
+    # Generate unique filenamess
     filename = f"{uuid.uuid4().hex}{allowed_types[file.content_type]}"
 
     # Save image

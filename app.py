@@ -11,7 +11,7 @@ st.set_page_config(
 )
 
 # Backend URL
-BASE_URL = "http://127.0.0.1:8000"
+BASE_URL = "https://pet-adoption-app-1-97pl.onrender.com"
 
 
 # API helper functions
@@ -118,6 +118,7 @@ try:
 
                         with col1:
                             display_pet_image(pet)
+                            st.image(r"C:\Users\prasanna\Downloads\bruno.png")
 
                         with col2:
 
@@ -553,3 +554,4 @@ except requests.exceptions.ConnectionError:
 except requests.exceptions.RequestException as error:
     st.error(f"API Error: {error}")
 
+st.image(r"C:\Users\prasanna\Downloads\misty.png")
