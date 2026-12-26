@@ -1,4 +1,5 @@
 
+
 from fastapi import FastAPI, Body, UploadFile, File, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
@@ -8,29 +9,27 @@ app = FastAPI(
     title="Pet Adoption Management System"
 )
 
-# Create uploads folder
+# CREATE UPLOADS FOLDER
 UPLOAD_DIR = Path("uploads")
 UPLOAD_DIR.mkdir(exist_ok=True)
 
-# Serve uploaded pictures
 app.mount(
     "/uploads",
     StaticFiles(directory=UPLOAD_DIR),
     name="uploads"
 )
 
-
-# Pet details
+# PET DETAILS
 pets = [
     {
         "id": 1,
-        "pet_name": "Bruno",
+        "pet_name": "Boomer",
         "animal_type": "Dog",
-        "breed": "Labrador",
-        "age": 2,
+        "breed": "Golden Retriever",
+        "age": 3,
         "gender": "Male",
         "color": "Golden",
-        "weight": 25,
+        "weight": 5,
         "vaccination_status": "Vaccinated",
         "shelter_name": "Happy Paws Shelter",
         "arrival_date": "2026-12-01",
@@ -42,20 +41,23 @@ pets = [
         "pet_name": "Misty",
         "animal_type": "Cat",
         "breed": "Persian",
-        "age": 3,
+        "age": 2,
         "gender": "Female",
         "color": "White",
-        "weight": 4.2,
+        "weight": 2,
         "vaccination_status": "Vaccinated",
         "shelter_name": "Happy Paws Shelter",
-        "arrival_date": "2026-10-18",
-        "adoption_status": "Adopted",
+        "arrival_date": "2026-12-01",
+        "adoption_status": "Available",
         "image_url": None
     }
 ]
 
+# ADOPTION APPLICATIONS
+adoptions = []
 
-# Home API
+
+# HOME API
 @app.get("/")
 def home():
     return {
@@ -63,15 +65,16 @@ def home():
     }
 
 
-# Get all pets
+# GET ALL PETS
 @app.get("/pets")
 def get_all_pets():
     return pets
 
 
-# Get pet by ID
+# GET PET BY ID
 @app.get("/pets/{pet_id}")
 def get_pet(pet_id: int):
+
     for pet in pets:
         if pet["id"] == pet_id:
             return pet
@@ -82,12 +85,13 @@ def get_pet(pet_id: int):
     )
 
 
-# Search and filter pets
+# SEARCH AND FILTER PETS
 @app.get("/pets/filter")
 def filter_pets(
     animal_type: str = None,
     adoption_status: str = None
 ):
+
     result = []
 
     for pet in pets:
@@ -103,7 +107,7 @@ def filter_pets(
     return result
 
 
-# Add a new pet
+# ADD NEW PET
 @app.post("/pets")
 def add_pet(pet: dict = Body(...)):
 
@@ -123,9 +127,12 @@ def add_pet(pet: dict = Body(...)):
     }
 
 
-# Update an existing pet
+# UPDATE PET
 @app.put("/pets/{pet_id}")
-def update_pet(pet_id: int, updated_pet: dict = Body(...)):
+def update_pet(
+    pet_id: int,
+    updated_pet: dict = Body(...)
+):
 
     for pet in pets:
 
@@ -145,14 +152,13 @@ def update_pet(pet_id: int, updated_pet: dict = Body(...)):
     )
 
 
-# Upload pet picture
+# UPLOAD PET IMAGE
 @app.post("/pets/{pet_id}/image")
 async def upload_pet_image(
     pet_id: int,
     file: UploadFile = File(...)
 ):
 
-    # Find pet
     pet = next(
         (p for p in pets if p["id"] == pet_id),
         None
@@ -164,7 +170,6 @@ async def upload_pet_image(
             detail="Pet not found"
         )
 
-    # Allowed image formats
     allowed_types = {
         "image/jpeg": ".jpg",
         "image/png": ".png",
@@ -177,7 +182,6 @@ async def upload_pet_image(
             detail="Only JPG, PNG and WEBP images are allowed"
         )
 
-    # Read image
     contents = await file.read()
 
     if not contents:
@@ -186,21 +190,20 @@ async def upload_pet_image(
             detail="Empty image file"
         )
 
-    # Maximum 5 MB
     if len(contents) > 5 * 1024 * 1024:
         raise HTTPException(
             status_code=400,
             detail="Image must be smaller than 5 MB"
         )
 
-    # Generate unique filenamess
-    filename = f"{uuid.uuid4().hex}{allowed_types[file.content_type]}"
+    filename = (
+        f"{uuid.uuid4().hex}"
+        f"{allowed_types[file.content_type]}"
+    )
 
-    # Save image
     file_path = UPLOAD_DIR / filename
     file_path.write_bytes(contents)
 
-    # Save image URL in pet details
     pet["image_url"] = f"/uploads/{filename}"
 
     return {
@@ -210,7 +213,58 @@ async def upload_pet_image(
     }
 
 
-# Delete a pet
+# SUBMIT ADOPTION APPLICATION
+@app.post("/adoptions")
+def submit_adoption(data: dict = Body(...)):
+
+    required = ["name", "email", "phone", "pet_name"]
+
+    for field in required:
+        if not data.get(field):
+            raise HTTPException(
+                status_code=400,
+                detail=f"{field} is required"
+            )
+
+    pet = next(
+        (p for p in pets if p["pet_name"].lower() == data["pet_name"].lower()),
+        None
+    )
+
+    if pet is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Pet not found"
+        )
+
+    if pet["adoption_status"].lower() != "available":
+        raise HTTPException(
+            status_code=400,
+            detail="Pet is not available"
+        )
+
+    application = {
+        "id": len(adoptions) + 1,
+        **data
+    }
+
+    adoptions.append(application)
+
+    pet["adoption_status"] = "Adopted"
+
+    return {
+        "message": "Adoption application submitted successfully",
+        "application": application
+    }
+
+
+# VIEW ADOPTION APPLICATIONS
+@app.get("/adoptions")
+def get_adoptions():
+    return adoptions
+
+
+# DELETE PET
 @app.delete("/pets/{pet_id}")
 def delete_pet(pet_id: int):
 
@@ -218,8 +272,8 @@ def delete_pet(pet_id: int):
 
         if pet["id"] == pet_id:
 
-            # Delete associated image
             if pet.get("image_url"):
+
                 filename = pet["image_url"].split("/")[-1]
                 image_path = UPLOAD_DIR / filename
 
